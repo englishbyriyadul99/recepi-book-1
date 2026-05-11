@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recipe Book</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;}
+
+/* ── SIDEBAR TOGGLE (checkbox hack — no JS needed, works on all mobiles) ── */
+#nav-toggle{display:none;}
+
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:56px;
+  background:#1b4332;display:flex;align-items:center;
+  padding:0 16px;z-index:100;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+.menu-label{
+  width:44px;height:44px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;margin-right:12px;flex-shrink:0;
+  background:rgba(255,255,255,.15);border-radius:8px;
+}
+.menu-label span{display:block;width:20px;height:2px;background:#fff;border-radius:2px;transition:.3s;}
+.topbar-title{color:#fff;font-size:18px;font-weight:700;}
+.topbar-title b{color:#a7f3c1;font-weight:700;}
+
+/* Sidebar */
+.sidebar-wrap{
+  position:fixed;top:0;left:0;height:100%;width:100%;
+  pointer-events:none;z-index:200;
+}
+#nav-toggle:checked ~ .sidebar-wrap{pointer-events:auto;}
+
+.overlay{
+  position:absolute;inset:0;
+  background:rgba(0,0,0,.55);
+  opacity:0;transition:opacity .28s;
+  cursor:pointer;
+}
+#nav-toggle:checked ~ .sidebar-wrap .overlay{opacity:1;}
+
+.sidebar{
+  position:absolute;top:0;left:0;width:280px;height:100%;
+  background:#fff;transform:translateX(-100%);transition:transform .28s;
+  box-shadow:2px 0 8px rgba(0,0,0,.2);
+}
+#nav-toggle:checked ~ .sidebar-wrap .sidebar{transform:translateX(0);}
+
+.sidebar-header{
+  padding:24px 20px;border-bottom:1px solid #f0f0f0;
+}
+.sidebar-title{
+  font-size:20px;font-weight:700;color:#1b4332;margin-bottom:4px;
+}
+.sidebar-subtitle{
+  font-size:12px;color:#999;text-transform:uppercase;letter-spacing:.5px;
+}
+
+.nav-list{
+  list-style:none;padding:12px 0;
+}
+.nitem{
+  display:block;padding:14px 20px;color:#333;text-decoration:none;
+  font-size:14px;border-left:3px solid transparent;transition:.2s;
+  cursor:pointer;
+}
+.nitem:hover{background:#f9f9f9;border-left-color:#1b4332;}
+
+/* Main content */
+main{margin-top:56px;max-width:1200px;margin-left:auto;margin-right:auto;}
+
+.recipe-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;
+  padding:20px;
+}
+.recipe-card{
+  background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.1);cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+}
+.recipe-card:hover{transform:translateY(-4px);box-shadow:0 4px 12px rgba(0,0,0,.15);}
+
+.recipe-image{
+  width:100%;height:140px;background:linear-gradient(135deg,#1b4332,#2d6a4f);
+  display:flex;align-items:center;justify-content:center;font-size:48px;
+}
+
+.recipe-info{padding:12px;}
+.recipe-name{font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:4px;}
+.recipe-desc{font-size:12px;color:#666;line-height:1.4;}
+
+/* Recipe detail section */
+section{
+  background:#fff;margin:16px;border-radius:12px;padding:20px;
+  display:none;border:1px solid #e0e0d8;
+}
+section:target{display:block;}
+
+.rtitle{padding:20px;background:linear-gradient(135deg,#1b4332,#2d6a4f);color:#fff;border-radius:8px;margin-bottom:20px;}
+.rcat{
+  display:inline-block;padding:4px 12px;background:rgba(255,255,255,.2);
+  border-radius:20px;font-size:12px;margin-bottom:12px;
+}
+.rtitle h2{font-size:28px;margin:8px 0;font-weight:700;}
+.rarabic{font-size:16px;margin:4px 0;opacity:.95;}
+.rsub{font-size:13px;opacity:.85;margin:8px 0;}
+.rprice{
+  display:inline-block;padding:6px 14px;background:rgba(255,255,255,.25);
+  border-radius:4px;font-weight:700;font-size:13px;margin-top:12px;
+}
+
+.rbody{margin-top:20px;}
+.section{margin-bottom:24px;}
+.section-title{
+  font-size:13px;font-weight:900;text-transform:uppercase;
+  letter-spacing:1.2px;color:#1b4332;margin-bottom:12px;
+  padding-bottom:8px;border-bottom:2px solid #1b4332;
+}
+
+.ing-list{list-style:none;margin-bottom:16px;}
+.ing-list li{
+  padding:8px 0;padding-left:24px;position:relative;font-size:14px;
+  color:#333;line-height:1.5;
+}
+.ing-list li:before{
+  content:'✓';position:absolute;left:0;font-weight:700;color:#1b4332;
+}
+
+.steps{list-style:none;counter-reset:item;}
+.steps li{
+  display:list-item;list-style-type:decimal;margin-left:24px;
+  padding:8px 0;font-size:14px;color:#333;line-height:1.6;
+}
+.steps span{display:inline;}
+
+.back-top{
+  display:block;text-align:center;margin:24px;padding:12px 20px;
+  background:#1b4332;color:#fff;text-decoration:none;border-radius:6px;
+  font-weight:600;transition:.2s;
+}
+.back-top:hover{background:#0d2818;}
+
+@media(max-width:768px){
+  .recipe-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:12px;}
+  .rtitle h2{font-size:20px;}
+  .ing-list li,.steps li{font-size:13px;}
+}
+</style>
+</head>
+<body>
+
+<input type="checkbox" id="nav-toggle">
+
+<div class="topbar">
+  <label for="nav-toggle" class="menu-label">
+    <span></span><span></span><span></span>
+  </label>
+  <div class="topbar-title">Recipe <b>Book</b></div>
+</div>
+
+<div class="sidebar-wrap">
+  <div class="overlay"></div>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">Recipes</div>
+      <div class="sidebar-subtitle">By Category</div>
+    </div>
+    <ul class="nav-list">
+      <li><a class="nitem" href="#ribeye">🥩 Ribeye Steak</a></li>
+      <li><a class="nitem" href="#burger">🍔 Smash Glaze Burger</a></li>
+      <li><a class="nitem" href="#fettuccine">🍝 Fettuccine Truffle</a></li>
+      <li><a class="nitem" href="#grilled-chicken">🍗 Grilled Chicken</a></li>
+      <li><a class="nitem" href="#salmon">🐟 Salmon Ceviche</a></li>
+      <li><a class="nitem" href="#tiramisu">🍮 Tiramisu</a></li>
+    </ul>
+  </aside>
+</div>
+
+<main>
+
+<div class="recipe-grid">
+  <a href="#ribeye" class="recipe-card">
+    <div class="recipe-image">🥩</div>
+    <div class="recipe-info">
+      <div class="recipe-name">Ribeye Steak</div>
+      <div class="recipe-desc">Perfectly seared, premium cut</div>
+    </div>
+  </a>
+  
+  <a href="#burger" class="recipe-card">
+    <div class="recipe-image">🍔</div>
+    <div class="recipe-info">
+      <div class="recipe-name">Smash Glaze Burger</div>
+      <div class="recipe-desc">Crispy & juicy premium patty</div>
+    </div>
+  </a>
+
+  <a href="#fettuccine" class="recipe-card">
+    <div class="recipe-image">🍝</div>
+    <div class="recipe-info">
+      <div class="recipe-name">Fettuccine Truffle</div>
+      <div class="recipe-desc">Silky with black truffle</div>
+    </div>
+  </a>
+
+  <a href="#grilled-chicken" class="recipe-card">
+    <div class="recipe-image">🍗</div>
+    <div class="recipe-info">
+      <div class="recipe-name">Grilled Chicken</div>
+      <div class="recipe-desc">Herb marinated perfection</div>
+    </div>
+  </a>
+
+  <a href="#salmon" class="recipe-card">
+    <div class="recipe-image">🐟</div>
+    <div class="recipe-info">
+      <div class="recipe-name">Salmon Ceviche</div>
+      <div class="recipe-desc">Fresh citrus-cured salmon</div>
+    </div>
+  </a>
+
+  <a href="#tiramisu" class="recipe-card">
+    <div class="recipe-image">🍮</div>
+    <div class="recipe-info">
+      <div class="recipe-name">French Toast Tiramisu</div>
+      <div class="recipe-desc">Decadent dessert classic</div>
+    </div>
+  </a>
+</div>
+
+    <section id="ribeye">
+<div class="rtitle">
+  <span class="rcat" style="background:#C23B22">🥩 Meat</span>
+  <h2>Ribeye Steak</h2>
+  <div class="rarabic">ستيك الريب آي</div>
+  <div class="rsub">Prime Ribeye · Garlic Butter · Rosemary · Cracked Black Pepper</div>
+  <span class="rprice" style="background:#C23B22">65 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">GARLIC BUTTER</div><ul class="ing-list"><li>250g Butter</li><li>12 Cloves Garlic</li><li>30g Fresh Parsley</li><li>10g Fresh Thyme</li><li>Sea Salt & Cracked Pepper</li></ul><ol class="steps"><li><span>Mince garlic finely.</span></li><li><span>Chop parsley and thyme.</span></li><li><span>Mix softened butter with garlic, herbs, salt & pepper.</span></li><li><span>Store in fridge until needed.</span></li></ol></div><div class="section"><div class="section-title">COOKING</div><ul class="ing-list"><li>800g Prime Ribeye (2-inch thick)</li><li>Sea Salt</li><li>Cracked Black Pepper</li><li>Garlic Butter from above</li></ul><ol class="steps"><li><span>Remove steak from cooler 40 minutes before cooking.</span></li><li><span>Pat dry thoroughly with paper towels.</span></li><li><span>Season generously with salt & pepper on both sides.</span></li><li><span>Heat cast iron skillet until smoking hot.</span></li><li><span>Place steak in skillet, sear 4-5 minutes on each side for medium-rare.</span></li><li><span>Place garlic butter on top, let it melt over the steak.</span></li><li><span>Rest for 8 minutes, then serve.</span></li></ol></div></div>
+    </section>
+
+    <section id="burger">
+<div class="rtitle">
+  <span class="rcat" style="background:#D4733D">🍔 Burger</span>
+  <h2>Smash Glaze Burger</h2>
+  <div class="rarabic">برجر سماش مع الجليز</div>
+  <div class="rsub">Smash Patty · Caramelized Onion · Special Sauce · Cheddar Cheese</div>
+  <span class="rprice" style="background:#D4733D">28 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">SMASH GLAZE SAUCE</div><ul class="ing-list"><li>150g Mayonnaise</li><li>30g Ketchup</li><li>20g Mustard (yellow)</li><li>10g Worcestershire Sauce</li><li>5g Garlic Powder</li><li>Black Pepper to taste</li></ul><ol class="steps"><li><span>Combine mayonnaise and ketchup in a bowl.</span></li><li><span>Add mustard and Worcestershire sauce.</span></li><li><span>Stir in garlic powder and black pepper.</span></li><li><span>Mix until smooth, adjust taste if needed.</span></li></ol></div><div class="section"><div class="section-title">CARAMELIZED ONION</div><ul class="ing-list"><li>500g Yellow Onion (sliced)</li><li>30ml Olive Oil</li><li>10g Sea Salt</li><li>5g Sugar</li></ul><ol class="steps"><li><span>Heat olive oil in a wide pan over medium heat.</span></li><li><span>Add sliced onions, stir occasionally.</span></li><li><span>Sprinkle salt and sugar to accelerate caramelization.</span></li><li><span>Cook for 25-30 minutes until deep golden brown.</span></li><li><span>Set aside until assembly.</span></li></ol></div><div class="section"><div class="section-title">ASSEMBLY</div><ul class="ing-list"><li>Burger Buns (toasted)</li><li>150g Ground Beef (80/20)</li><li>Cheddar Cheese Slice</li><li>Smash Glaze Sauce from above</li><li>Caramelized Onion from above</li><li>Lettuce, Tomato, Pickles</li></ul><ol class="steps"><li><span>Form beef into loose ball, season with salt & pepper.</span></li><li><span>Place on hot griddle, flatten with spatula immediately. Sear 3 minutes.</span></li><li><span>Flip, place cheese on top, sear 2 minutes until cooked.</span></li><li><span>Toast bun halves cut-side down on griddle.</span></li><li><span>Spread glaze sauce on bottom bun.</span></li><li><span>Layer: lettuce, patty with cheese, caramelized onion, tomato, pickles.</span></li><li><span>Add top bun and serve immediately.</span></li></ol></div></div>
+    </section>
+
+    <section id="fettuccine">
+<div class="rtitle">
+  <span class="rcat" style="background:#D4A574">🍝 Pasta</span>
+  <h2>Fettuccine Truffle</h2>
+  <div class="rarabic">فيتوتشيني بالكمأة السوداء</div>
+  <div class="rsub">Fresh Fettuccine · Black Truffle · Cream · Parmesan Cheese</div>
+  <span class="rprice" style="background:#D4A574">45 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">TRUFFLE CREAM SAUCE</div><ul class="ing-list"><li>300ml Heavy Cream</li><li>100g Butter</li><li>8g Black Truffle (shaved or minced)</li><li>3 Cloves Garlic (minced)</li><li>30g Parmesan Cheese (grated)</li><li>Sea Salt & White Pepper</li></ul><ol class="steps"><li><span>Melt butter in a large pan over medium heat.</span></li><li><span>Add minced garlic, sauté 1 minute until fragrant.</span></li><li><span>Pour in heavy cream, bring to gentle simmer.</span></li><li><span>Add minced black truffle, stir well.</span></li><li><span>Add grated Parmesan cheese, fold in gently.</span></li><li><span>Season with salt & white pepper. Keep warm.</span></li></ol></div><div class="section"><div class="section-title">COOKING & ASSEMBLY</div><ul class="ing-list"><li>300g Fresh Fettuccine</li><li>Sea Salt (for pasta water)</li><li>Truffle Cream Sauce from above</li><li>20g Shaved Parmesan (for garnish)</li><li>5g Black Truffle (thin shaves for garnish)</li><li>Fresh Black Pepper</li></ul><ol class="steps"><li><span>Bring a large pot of salted water to rolling boil.</span></li><li><span>Add fresh fettuccine, cook 2-3 minutes until al dente.</span></li><li><span>Reserve 120ml pasta water before draining.</span></li><li><span>Drain pasta, add directly to warm truffle sauce.</span></li><li><span>Toss gently, add pasta water as needed to loosen sauce.</span></li><li><span>Divide into serving bowls.</span></li><li><span>Top with shaved Parmesan and truffle shaves.</span></li><li><span>Finish with fresh cracked black pepper. Serve immediately.</span></li></ol></div></div>
+    </section>
+
+    <section id="grilled-chicken">
+<div class="rtitle">
+  <span class="rcat" style="background:#8B5A3C">🍗 Poultry</span>
+  <h2>Grilled Chicken</h2>
+  <div class="rarabic">دجاج مشوي بالأعشاب</div>
+  <div class="rsub">Herb Marinade · Lemon · Olive Oil · Grilled to Perfection</div>
+  <span class="rprice" style="background:#8B5A3C">32 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">HERB MARINADE</div><ul class="ing-list"><li>150ml Olive Oil</li><li>60ml Fresh Lemon Juice</li><li>8 Cloves Garlic (minced)</li><li>20g Fresh Thyme</li><li>20g Fresh Rosemary</li><li>15g Fresh Oregano</li><li>Sea Salt & Black Pepper</li></ul><ol class="steps"><li><span>Combine olive oil and fresh lemon juice.</span></li><li><span>Add minced garlic.</span></li><li><span>Chop thyme, rosemary, and oregano finely.</span></li><li><span>Mix all herbs with oil and lemon juice.</span></li><li><span>Season generously with salt & pepper.</span></li></ol></div><div class="section"><div class="section-title">MARINATING & GRILLING</div><ul class="ing-list"><li>2 Chicken Breasts (200g each)</li><li>Herb Marinade from above</li><li>Sea Salt & Black Pepper</li></ul><ol class="steps"><li><span>Place chicken breasts in a container.</span></li><li><span>Pour herb marinade over chicken, coat evenly.</span></li><li><span>Cover and refrigerate for 2-4 hours (or overnight for deeper flavor).</span></li><li><span>Remove from refrigerator 15 minutes before grilling.</span></li><li><span>Heat grill to medium-high (180°C).</span></li><li><span>Grill chicken 6-7 minutes per side until internal temp reaches 165°F.</span></li><li><span>Rest for 5 minutes before serving.</span></li></ol></div></div>
+    </section>
+
+    <section id="salmon">
+<div class="rtitle">
+  <span class="rcat" style="background:#4A708B">🐟 Seafood</span>
+  <h2>Salmon Ceviche</h2>
+  <div class="rarabic">سيفيتشي السلمون</div>
+  <div class="rsub">Fresh Salmon · Lime Juice · Cilantro · Avocado · Jalapeño</div>
+  <span class="rprice" style="background:#4A708B">38 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">SALMON CEVICHE</div><ul class="ing-list"><li>500g Fresh Salmon (diced)</li><li>200ml Fresh Lime Juice</li><li>100g Red Onion (thinly sliced)</li><li>50g Fresh Cilantro (chopped)</li><li>2 Jalapeños (sliced)</li><li>2 Ripe Avocados (diced)</li><li>Sea Salt & Black Pepper</li></ul><ol class="steps"><li><span>Dice fresh salmon into 1cm cubes. Check for bones.</span></li><li><span>Place salmon in a glass bowl.</span></li><li><span>Pour fresh lime juice over salmon, ensuring all pieces are submerged.</span></li><li><span>Slice red onion thinly, add to salmon.</span></li><li><span>Add sliced jalapeños.</span></li><li><span>Mix gently, cover with plastic wrap.</span></li><li><span>Refrigerate for 15-20 minutes until salmon 'cooks' in lime juice.</span></li><li><span>Just before serving, fold in avocado and fresh cilantro.</span></li><li><span>Season with sea salt & black pepper to taste.</span></li><li><span>Serve immediately in chilled bowls.</span></li></ol></div></div>
+    </section>
+
+    <section id="tiramisu">
+<div class="rtitle">
+  <span class="rcat" style="background:#7D3C98">🍮 Dessert</span>
+  <h2>French Toast Tiramisu</h2>
+  <div class="rarabic">التوست الفرنسي بالتيراميسو</div>
+  <div class="rsub">French Toast · Tiramisu Cream · Caramel Sauce · Fresh Strawberry</div>
+  <span class="rprice" style="background:#7D3C98">40 SR</span>
+</div>
+<div class="rbody"><div class="section"><div class="section-title">TIRAMISU CREAM</div><ul class="ing-list"><li>5 Egg Yolks</li><li>200g Sugar</li><li>200g Mascarpone Cheese</li><li>Vanilla Powder</li><li>200g Whipping Cream</li></ul><ol class="steps"><li><span>Whip egg yolks and sugar in machine until foamy.</span></li><li><span>Add mascarpone and vanilla powder. Mix until combined. Set aside.</span></li><li><span>Whip 200g whipping cream in machine until creamy.</span></li><li><span>Fold the egg yolk mixture into the whipped cream. Mix together. Cream is ready.</span></li></ol></div><div class="section"><div class="section-title">ASSEMBLY</div><ul class="ing-list"><li>Caramel Sauce — pour on plate</li><li>French Toast — place on top</li><li>Tiramisu Cream — pipe on top using pastry bag</li><li>Cocoa Powder — dust on top</li><li>Fresh Strawberry — garnish on top</li></ul><ol class="steps"><li><span>Pour caramel sauce on the plate.</span></li><li><span>Place French Toast on top of the caramel sauce.</span></li><li><span>Pipe tiramisu cream on top using pastry bag.</span></li><li><span>Dust with cocoa powder.</span></li><li><span>Garnish with fresh strawberry on top.</span></li></ol></div></div>
+    </section>
+
+    <a class="back-top" href="#">↑ Back to Top</a>
+    <div style="text-align:center;padding:20px 0 10px;border-top:1px solid #e0e0d8;margin-top:8px;">
+      <div style="font-size:11px;color:#999;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;">Recipe Book Compiled by</div>
+      <div style="font-size:17px;font-weight:800;color:#2d6a4f;letter-spacing:.5px;">RM Riyadul</div>
+      <div style="font-size:11px;color:#bbb;margin-top:4px;">All Rights Reserved</div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Smooth scroll for sidebar links
+document.querySelectorAll('.nitem').forEach(function(a) {
+  a.addEventListener('click', function(e) {
+    e.preventDefault();
+    document.getElementById('nav-toggle').checked = false;
+    var target = document.getElementById(this.getAttribute('href').slice(1));
+    if (target) {
+      setTimeout(function() {
+        window.scrollTo({top: target.getBoundingClientRect().top + window.pageYOffset - 64, behavior:'smooth'});
+      }, 300);
+    }
+  });
+});
+document.querySelector('.back-top').addEventListener('click', function(e) {
+  e.preventDefault();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+</script>
+</body>
+</html>
